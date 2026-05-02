@@ -4,6 +4,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TDS Calculator</title>
 
+<!-- Google reCAPTCHA -->
+<script src="https://www.google.com/recaptcha/api.js" async defer></script>
+
 <style>
 body {font-family: Arial; background:#f2f2f2; margin:0;}
 .container {max-width:420px;margin:auto;padding:10px;}
@@ -37,17 +40,14 @@ label {font-weight:bold;}
 <input id="pan">
 <div id="panError" class="error"></div>
 
-<label>TAN OF DEDUCTOR</label>
+<label>TAN</label>
 <input id="tan">
 
-<label>TREASURY OFFICE</label>
+<label>TREASURY</label>
 <input id="treasury">
 
-<label>DDO ADDRESS AND DISTRICT</label>
+<label>ADDRESS</label>
 <input id="address">
-<p style="text-align:center; font-weight:bold;">
-    Developed By Alok Kumar
-</p>
 
 <button onclick="next()">Next ➡️</button>
 </div>
@@ -58,182 +58,118 @@ label {font-weight:bold;}
 
 <div id="months"></div>
 
-<label>PROFESSIONAL TAX IN SEPT</label>
+<label>PROFESSIONAL TAX</label>
 <input id="ptax" inputmode="numeric">
+
+<!-- ✅ YOUR SITE KEY ADDED -->
+<div class="g-recaptcha" data-sitekey="6LfBHtUsAAAAAPulPHmNoWWh7LnjyTAIurZELfnX"></div>
 
 <button onclick="back()">⬅ Back</button>
 <button id="submitBtn" onclick="submitForm()">Submit</button>
 
 <div id="result" class="result hidden">
   <h4>✅ Completed</h4>
-  <button onclick="downloadPDF()">📥 Download PDF</button>
+  <button onclick="downloadPDF()">Download PDF</button>
 </div>
 
 </div>
-
 </div>
 
 <script>
-
-// AUTO CAPITAL
-["name","designation","pan","tan","address","treasury"].forEach(id=>{
-  const el = document.getElementById(id);
-
-  el.addEventListener("input", function(){
-    const start = this.selectionStart;
-    const end = this.selectionEnd;
-
-    this.value = this.value.toUpperCase();
-
-    this.setSelectionRange(start, end);
-  });
-});
 
 // PAN VALIDATION
 function validatePAN(pan){
   return /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(pan);
 }
 
-// NAVIGATION
+// NAV
 function next(){
-  const pan = document.getElementById("pan").value;
-  if(!validatePAN(pan)){
-    document.getElementById("panError").innerText = "Enter valid PAN No.";
+  if(!validatePAN(document.getElementById("pan").value)){
+    document.getElementById("panError").innerText = "Invalid PAN";
     return;
   }
-  document.getElementById("panError").innerText = "";
-  document.getElementById("page1").classList.add("hidden");
-  document.getElementById("page2").classList.remove("hidden");
+  page1.classList.add("hidden");
+  page2.classList.remove("hidden");
 }
 
 function back(){
-  document.getElementById("page2").classList.add("hidden");
-  document.getElementById("page1").classList.remove("hidden");
+  page2.classList.add("hidden");
+  page1.classList.remove("hidden");
 }
 
 // MONTHS
-const monthsList = ["MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC","JAN","FEB"];
-const container = document.getElementById("months");
+const months = ["MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC","JAN","FEB"];
+const cont = document.getElementById("months");
 
-monthsList.forEach((m)=>{
-  container.innerHTML += `
+months.forEach(m=>{
+  cont.innerHTML += `
   <div class="month">
     <b>${m}</b>
-    <input class="basic" inputmode="numeric" oninput="onlyNumber(this)">
-    <input class="da" inputmode="numeric" oninput="onlyNumber(this)">
-    <input class="hra" inputmode="numeric" oninput="onlyNumber(this)">
-    <label><input type="checkbox" class="same"> Same as previous</label>
+    <input class="basic" placeholder="Basic">
+    <input class="da" placeholder="DA">
+    <input class="hra" placeholder="HRA">
   </div>`;
 });
 
-// ONLY NUMBER
-function onlyNumber(el){
-  el.value = el.value.replace(/[^0-9]/g,'');
-}
-
-// SAME AS PREVIOUS
-const monthDivs = document.querySelectorAll(".month");
-
-monthDivs.forEach((div,i)=>{
-  const checkbox = div.querySelector(".same");
-
-  checkbox.addEventListener("change", ()=>{
-    if(checkbox.checked && i>0){
-      copyPrev(i);
-    }
-  });
-
-  if(i>0){
-    const prev = monthDivs[i-1];
-    prev.querySelectorAll("input").forEach(inp=>{
-      inp.addEventListener("input", ()=>{
-        if(checkbox.checked){
-          copyPrev(i);
-        }
-      });
-    });
-  }
-});
-
-function copyPrev(i){
-  const prev = monthDivs[i-1];
-  const curr = monthDivs[i];
-
-  curr.querySelector(".basic").value = prev.querySelector(".basic").value;
-  curr.querySelector(".da").value = prev.querySelector(".da").value;
-  curr.querySelector(".hra").value = prev.querySelector(".hra").value;
-}
-
-// GLOBAL
-let sheetId = "";
-let pdfUrl = "";
-let isProcessing = false;
-
 // SUBMIT
+let pdfUrl = "";
+
 function submitForm(){
 
-  if(isProcessing) return;
+  const captcha = grecaptcha.getResponse();
 
-  isProcessing = true;
+  if(!captcha){
+    alert("Please verify captcha");
+    return;
+  }
 
-  const btn = document.getElementById("submitBtn");
-  btn.innerText = "Processing...";
-  btn.disabled = true;
-
-  const monthsData = [];
+  const data = [];
 
   document.querySelectorAll(".month").forEach(div=>{
-    monthsData.push({
+    data.push({
       basic: div.querySelector(".basic").value,
       da: div.querySelector(".da").value,
       hra: div.querySelector(".hra").value
     });
   });
 
-  const formData = new URLSearchParams();
+  const form = new URLSearchParams();
 
-  formData.append("name", document.getElementById("name").value);
-  formData.append("designation", designation.value);
-  formData.append("pan", pan.value);
-  formData.append("tan", tan.value);
-  formData.append("treasury", treasury.value);
-  formData.append("address", address.value);
-  formData.append("ptax", ptax.value);
-  formData.append("months", JSON.stringify(monthsData));
+  form.append("name", name.value);
+  form.append("designation", designation.value);
+  form.append("pan", pan.value);
+  form.append("tan", tan.value);
+  form.append("treasury", treasury.value);
+  form.append("address", address.value);
+  form.append("ptax", ptax.value);
+  form.append("months", JSON.stringify(data));
+
+  // 🔐 YOUR CUSTOM SECRET
+  form.append("key", "TDS@2026#Secure!91X");
+
+  // 🤖 CAPTCHA TOKEN
+  form.append("captcha", captcha);
 
   fetch("https://script.google.com/macros/s/AKfycbzhtf4jfhYmIhY6T2lUQuy6XK7o1EknCGEk-m9vyZMSuv6acpA_y3KpIHbMfGZPZAu83Q/exec", {
     method:"POST",
-    body: formData
+    body: form
   })
   .then(res=>res.json())
   .then(res=>{
-
-    isProcessing = false;
-    btn.innerText = "Submit";
-    btn.disabled = true;
+    grecaptcha.reset();
 
     if(res.status !== "success"){
       alert(res.message);
       return;
     }
 
-    sheetId = res.sheetUrl.split("/d/")[1].split("/")[0];
     pdfUrl = res.downloadUrl;
-
-    document.getElementById("result").classList.remove("hidden");
-
-  })
-  .catch(err=>{
-    isProcessing = false;
-    btn.innerText = "Submit";
-    btn.disabled = false;
-    alert(err);
+    result.classList.remove("hidden");
   });
 }
 
-// PDF DOWNLOAD
 function downloadPDF(){
-  window.open(pdfUrl, "_blank");
+  window.open(pdfUrl);
 }
 
 </script>
